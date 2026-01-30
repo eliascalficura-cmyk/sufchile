@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CHILE ANTI-GRAVITY: EL CÓDIGO DEFINITIVO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tween.js/18.6.4/tween.umd.js"></script>
+    <style>
+        :root {
+            --accent: #ffcc00;
+            --danger: #ff4444;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #000;
+            font-family: 'Inter', sans-serif;
+            color: white;
+            user-select: none;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            padding: 30px;
+        }
+
+        .panel {
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            pointer-events: auto;
+        }
+
+        #region-info {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            border-left: 5px solid var(--accent);
+            min-width: 300px;
+        }
+
+        #r-tag {
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: var(--accent);
+            margin-bottom: 5px;
+        }
+
+        #r-name {
+            font-size: 32px;
+            font-weight: 900;
+            text-transform: uppercase;
+            margin: 0;
+            line-height: 0.9;
+        }
+
+        #r-dist {
+            font-family: 'Courier New', monospace;
+            font-size: 20px;
+            color: #eee;
+            margin-top: 10px;
+            font-weight: 700;
+        }
+
+        /* ALERT BOX (ONEMI STYLE) */
+        #alert-box {
+            position: absolute;
+            top: 20%;
+            width: 100%;
+            text-align: center;
+            display: none;
+            z-index: 100;
+        }
+
+        #alert-title {
+            font-size: 60px;
+            font-weight: 900;
+            color: var(--danger);
+            text-shadow: 0 0 20px var(--danger);
+            margin: 0;
+            letter-spacing: -2px;
+        }
+
+        #alert-sub {
+            font-size: 20px;
+            font-weight: 700;
+            background: var(--danger);
+            color: black;
+            display: inline-block;
+            padding: 5px 30px;
+            transform: skewX(-15deg);
+        }
+
+        #alerta-onemi {
+            display: none;
+            background: #ff0000;
+            color: white;
+            padding: 10px 20px;
+            margin-top: 20px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            animation: blink 0.5s infinite;
+            text-align: center;
+        }
+
+        @keyframes blink {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.2;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        #game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            z-index: 200;
+        }
+
+        .tsunami-fx {
+            background: linear-gradient(to bottom, rgba(0, 50, 200, 0.5), transparent);
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: none;
+        }
+
+        .wind-fx {
+            background: repeating-linear-gradient(90deg, transparent, transparent 50px, rgba(255, 255, 255, 0.1) 50px, rgba(255, 255, 255, 0.1) 55px);
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0.3;
+            display: none;
+        }
+    </style>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+                "cannon-es": "https://unpkg.com/cannon-es@0.20.0/dist/cannon-es.js"
+            }
+        }
+    </script>
+</head>
+
+<body>
+
+    <div id="tsunami-screen" class="tsunami-fx"></div>
+    <div id="wind-screen" class="wind-fx"></div>
+
+    <div id="hud">
+        <div id="region-info" class="panel">
+            <div id="r-tag">📍 REGIÓN</div>
+            <div id="r-name">CARGANDO...</div>
+            <div id="r-dist">0000 M</div>
+            <div id="r-coins" style="color: var(--accent); margin-top: 10px; font-weight: 900;">💰 0</div>
+            <div id="alerta-onemi">ESTADO DE EMERGENCIA</div>
+        </div>
+
+        <div id="alert-box">
+            <h1 id="alert-title">¡ALERTA CATÁSTROFE!</h1>
+            <div id="alert-sub">IMPACTO INMINENTE</div>
+        </div>
+
+        <div id="power-up-ui"
+            style="position: absolute; bottom: 100px; width: 100%; text-align: center; display: none;">
+            <div id="p-tag"
+                style="background: var(--accent); color: black; display: inline-block; padding: 10px 40px; font-weight: 900; font-size: 24px; border-radius: 50px; text-transform: uppercase;">
+                POWER-UP</div>
+        </div>
+
+        <div
+            style="position:absolute; bottom:30px; width:100%; text-align:center; font-size:12px; opacity:0.7; letter-spacing:2px;">
+            ESPACIO: ANTI-GRAVEDAD • N: SIGUIENTE REGIÓN • FLECHAS: MOVER
+        </div>
+    </div>
+
+    <div id="game-over">
+        <h1 style="color: var(--danger); font-size: 80px; margin: 0;">FIN DEL CHILE</h1>
+        <p id="death-reason" style="font-size: 20px; opacity: 0.7; margin-bottom: 20px;"></p>
+        <button onclick="location.reload()"
+            style="padding: 20px 60px; font-size: 24px; font-weight: 900; border-radius: 50px; border: none; cursor: pointer; background: white;">REINTENTAR</button>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import * as CANNON from 'cannon-es';
+
+        // --- SHADERS DE TSUNAMI REGIONAL ---
+        const tsunamiVertex = `
+            varying vec2 vUv;
+            varying float vElevation;
+            uniform float uTime;
+            void main() {
+                vUv = uv;
+                vec4 modelPosition = modelMatrix * vec4(position, 1.0);
+                // Elevación sinodal para simular la fuerza del mar chileno
+                float elevation = sin(modelPosition.x * 0.3 + uTime * 2.0) * cos(modelPosition.z * 0.1 + uTime * 1.5) * 2.5;
+                modelPosition.y += elevation;
+                vElevation = elevation;
+                gl_Position = projectionMatrix * viewMatrix * modelPosition;
+            }
+        `;
+
+        const tsunamiFragment = `
+            varying vec2 vUv;
+            varying float vElevation;
+            uniform vec3 uColor;
+            void main() {
+                // Mezcla de color base con blanco en las crestas (espuma)
+                float mixStrength = (vElevation + 2.5) / 5.0;
+                vec3 color = mix(uColor, vec3(1.0, 1.0, 1.0), mixStrength * 0.6);
+                gl_FragColor = vec4(color, 0.9);
+            }
+        `;
+
+        const REGIONS = [
+            { id: "XV", name: "Arica y Parinacota", mask: "Chinchorro", obs: "cactus", fog: 0xd4a373, ev: null, grav: -18, color: "#0035ad" },
+            { id: "I", name: "Tarapacá", mask: "Gigante", obs: "vagon", fog: 0xc4a484, ev: "TERREMOTO", grav: -20, color: "#ed1c24" },
+            { id: "II", name: "Antofagasta", mask: "Portada", obs: "camion", fog: 0x223344, ev: null, grav: -25, color: "#0035ad" },
+            { id: "III", name: "Atacama", mask: "Volcan", obs: "geiser", fog: 0xedafb8, ev: "TERREMOTO", grav: -18, color: "#ed1c24" },
+            { id: "IV", name: "Coquimbo", mask: "Cruz", obs: "telescopio", fog: 0x050a1a, ev: "TSUNAMI", grav: -20, color: "#0035ad" },
+            { id: "V", name: "Valparaíso", mask: "Reloj", obs: "ascensor", fog: 0x8899aa, ev: "TSUNAMI", grav: -20, color: "#0035ad" },
+            { id: "RM", name: "Metropolitana", mask: "Costanera", obs: "metro", fog: 0x999999, ev: "TERREMOTO", grav: -20, color: "#ffffff" },
+            { id: "VI", name: "O'Higgins", mask: "Sewell", obs: "barril", fog: 0xddccaa, ev: null, grav: -20, color: "#0035ad" },
+            { id: "VII", name: "Maule", mask: "Puente", obs: "tinaja", fog: 0xbbccaa, ev: "TSUNAMI", grav: -20, color: "#0035ad" },
+            { id: "XVI", name: "Ñuble", mask: "Catedral", obs: "terma", fog: 0xaacc99, ev: null, grav: -15, color: "#008000" },
+            { id: "VIII", name: "Biobío", mask: "Huascar", obs: "grua", fog: 0x90a4ae, ev: "TSUNAMI", grav: -20, color: "#0035ad" },
+            { id: "IX", name: "Araucanía", mask: "VolcanLlaima", obs: "araucaria", fog: 0x331100, ev: "ERUPCION", grav: -20, color: "#008000" },
+            { id: "XIV", name: "Los Ríos", mask: "Fuerte", obs: "lobo", fog: 0x3e5a6b, ev: "TSUNAMI", grav: -18, floor: 0x213a4a, color: "#0035ad" },
+            { id: "X", name: "Los Lagos", mask: "Iglesia", obs: "palafito", fog: 0x331100, ev: "ERUPCION", grav: -15, color: "#008000" },
+            { id: "XI", name: "Aysén", mask: "Marmol", obs: "hielo", fog: 0xe3f2fd, ev: null, grav: -15, fric: 0.01, color: "#0035ad" },
+            { id: "XII", name: "Magallanes", mask: "Torres", obs: "pinguino", fog: 0x1a237e, ev: "VIENTO_BLANCO", grav: -25, color: "#f9b000" }
+        ];
+
+        class ObstacleFactory {
+            static create(type) {
+                const g = new THREE.Group();
+                let shape;
+                if (type === "cactus") {
+                    const mat = new THREE.MeshStandardMaterial({ color: 0x2d4d1f, roughness: 0.9 });
+                    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 7, 8), mat); s.position.y = 3.5; g.add(s);
+                    shape = new CANNON.Box(new CANNON.Vec3(1.5, 3.5, 1));
+                } else if (type === "araucaria") {
+                    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.2, 10, 8), new THREE.MeshStandardMaterial({ color: 0x3d2b1f })); t.position.y = 5; g.add(t);
+                    const c = new THREE.Mesh(new THREE.ConeGeometry(5, 6, 8), new THREE.MeshStandardMaterial({ color: 0x1b301b })); c.position.y = 11; g.add(c);
+                    shape = new CANNON.Box(new CANNON.Vec3(1.5, 6, 1.5));
+                } else if (type === "vagon" || type === "metro" || type === "camion") {
+                    const c = type === "metro" ? 0xdd0000 : (type === "camion" ? 0xffaa00 : 0x444444);
+                    const b = new THREE.Mesh(new THREE.BoxGeometry(7, 5, 12), new THREE.MeshStandardMaterial({ color: c, metalness: 0.7 })); b.position.y = 2.5; g.add(b);
+                    shape = new CANNON.Box(new CANNON.Vec3(3.5, 2.5, 6));
+                } else if (type === "platform") {
+                    const b = new THREE.Mesh(new THREE.BoxGeometry(10, 2, 20), new THREE.MeshStandardMaterial({ color: 0x444444, roughness: 0.5 }));
+                    b.position.y = 1; g.add(b);
+                    shape = new CANNON.Box(new CANNON.Vec3(5, 1, 10));
+                } else if (type === "coin") {
+                    const m = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.4, 24), new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.8, roughness: 0.2 }));
+                    m.rotation.x = Math.PI / 2; m.position.y = 2; g.add(m);
+                    shape = new CANNON.Sphere(1.5);
+                } else if (type === "powerup") {
+                    const m = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial({ color: 0x00ff00, emissive: 0x00ff00, emissiveIntensity: 2 }));
+                    m.position.y = 3; g.add(m);
+                    shape = new CANNON.Box(new CANNON.Vec3(1, 1, 1));
+                } else {
+                    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(4, 0), new THREE.MeshStandardMaterial({ color: 0xaaddff, transparent: true, opacity: 0.8 })); m.position.y = 4; g.add(m);
+                    shape = new CANNON.Sphere(4);
+                }
+                g.traverse(c => { if (c.isMesh) c.castShadow = true; });
+                return { visuals: g, physics: shape };
+            }
+            static createMask(name) {
+                const g = new THREE.Group();
+                const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffcc00, emissiveIntensity: 2 });
+                if (name === "Chinchorro") g.add(new THREE.Mesh(new THREE.CylinderGeometry(6, 5, 25, 8), mat));
+                else if (name === "Gigante") g.add(new THREE.Mesh(new THREE.TorusGeometry(15, 2, 16, 100), mat));
+                else if (name === "Costanera") g.add(new THREE.Mesh(new THREE.BoxGeometry(8, 40, 8), mat));
+                else if (name === "Torres") { [0, -8, 8].forEach(x => { const p = new THREE.Mesh(new THREE.ConeGeometry(4, 30, 4), mat); p.position.x = x; g.add(p); }); }
+                else g.add(new THREE.Mesh(new THREE.ConeGeometry(15, 20, 32), mat));
+                return g;
+            }
+        }
+
+        class GameEngine {
+            constructor() {
+                this.initGraphics();
+                this.initPhysics();
+                this.idx = -1;
+                this.active = true;
+                this.isAntiG = false;
+                this.isTsunami = false;
+                this.isQuake = false;
+                this.isWind = false;
+                this.isEruption = false;
+                this.isLava = false;
+                this.fireballs = [];
+                this.fireballGeo = new THREE.IcosahedronGeometry(1.2, 1);
+                this.fireballMat = new THREE.MeshStandardMaterial({ color: 0xff4400, emissive: 0xff2200, emissiveIntensity: 3 });
+
+                this.coins = 0;
+                this.activePower = null;
+                this.powerTimer = 0;
+                this.doubleJumpUsed = false;
+
+                this.dist = 0;
+                this.speed = 60;
+                this.clock = new THREE.Clock();
+                this.obs = []; this.floorP = []; this.floorB = [];
+                this.player = this.createPlayer();
+                this.createTrack();
+                this.mask = new THREE.Group(); this.mask.position.set(0, 30, -300); this.scene.add(this.mask);
+                this.createTsunami();
+                this.bindInput();
+                this.initAudio();
+                this.setRegion(0);
+                this.loop();
+            }
+
+            initAudio() {
+                this.audioStarted = false;
+                window.addEventListener('keydown', () => {
+                    if (!this.audioStarted) {
+                        this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                        this.audioStarted = true;
+                    }
+                }, { once: true });
+            }
+
+            playAlertaSonora(tipo) {
+                if (!this.audioStarted) return;
+                const oscillator = this.audioCtx.createOscillator();
+                const gainNode = this.audioCtx.createGain();
+                oscillator.connect(gainNode);
+                gainNode.connect(this.audioCtx.destination);
+
+                if (tipo === 'TSUNAMI') {
+                    oscillator.type = 'sawtooth';
+                    oscillator.frequency.setValueAtTime(440, this.audioCtx.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(880, this.audioCtx.currentTime + 1);
+                    oscillator.frequency.exponentialRampToValueAtTime(440, this.audioCtx.currentTime + 2);
+                } else if (tipo === 'TERREMOTO' || tipo === 'ERUPCION') {
+                    oscillator.type = 'sine';
+                    oscillator.frequency.setValueAtTime(30, this.audioCtx.currentTime);
+                    oscillator.frequency.linearRampToValueAtTime(60, this.audioCtx.currentTime + 0.5);
+                }
+
+                gainNode.gain.setValueAtTime(0.1, this.audioCtx.currentTime);
+                oscillator.start();
+                oscillator.stop(this.audioCtx.currentTime + 3);
+            }
+
+            initGraphics() {
+                this.scene = new THREE.Scene();
+                this.camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 2000);
+                this.renderer = new THREE.WebGLRenderer({ antialias: true });
+                this.renderer.setSize(innerWidth, innerHeight);
+                this.renderer.shadowMap.enabled = true;
+                document.body.appendChild(this.renderer.domElement);
+                const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+                sun.position.set(50, 100, 50); sun.castShadow = true;
+                this.scene.add(sun);
+                this.scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+                this.scene.fog = new THREE.FogExp2(0, 0.0035);
+                this.composer = new EffectComposer(this.renderer);
+                this.composer.addPass(new RenderPass(this.scene, this.camera));
+                this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 1.5, 0.4, 0.85));
+            }
+
+            initPhysics() {
+                this.world = new CANNON.World();
+                this.contactMat = new CANNON.Material();
+                this.world.addContactMaterial(new CANNON.ContactMaterial(this.contactMat, this.contactMat, { friction: 0, restitution: 0 }));
+            }
+
+            createPlayer() {
+                const g = new THREE.Group();
+                const m = new THREE.Mesh(new THREE.SphereGeometry(1.2, 32, 32), new THREE.MeshStandardMaterial({ color: 0xff00ff, emissive: 0xff00ff, emissiveIntensity: 0.5 }));
+                m.castShadow = true; g.add(m); this.scene.add(g);
+                const b = new CANNON.Body({ mass: 1, fixedRotation: true, material: this.contactMat });
+                b.addShape(new CANNON.Sphere(1.2)); b.position.set(0, 5, 0);
+                this.world.addBody(b);
+                return { v: g, b: b };
+            }
+
+            createTrack() {
+                const g = new THREE.PlaneGeometry(100, 100);
+                for (let i = 0; i < 30; i++) {
+                    const z = -i * 100;
+                    const f = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x333333 }));
+                    f.rotation.x = -Math.PI / 2; f.position.z = z; f.receiveShadow = true;
+                    this.scene.add(f); this.floorP.push(f);
+                    const fb = new CANNON.Body({ mass: 0, material: this.contactMat });
+                    fb.addShape(new CANNON.Plane()); fb.quaternion.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), -Math.PI / 2); fb.position.set(0, 0, z);
+                    this.world.addBody(fb); this.floorB.push(fb);
+                    const cb = new CANNON.Body({ mass: 0, material: this.contactMat });
+                    cb.addShape(new CANNON.Plane()); cb.quaternion.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), Math.PI / 2); cb.position.set(0, 40, z);
+                    this.world.addBody(cb);
+                }
+            }
+
+            createTsunami() {
+                const waterGeo = new THREE.BoxGeometry(100, 30, 15, 60, 60);
+                this.waterMat = new THREE.ShaderMaterial({
+                    vertexShader: tsunamiVertex,
+                    fragmentShader: tsunamiFragment,
+                    transparent: true,
+                    uniforms: {
+                        uTime: { value: 0 },
+                        uColor: { value: new THREE.Color(0x0044ff) }
+                    }
+                });
+                this.tsunami = new THREE.Mesh(waterGeo, this.waterMat);
+                this.tsunami.position.set(0, -60, 0); // Oculto
+                this.scene.add(this.tsunami);
+            }
+
+            spawnFireball() {
+                const x = (Math.floor(Math.random() * 3) - 1) * 10;
+                const fb = new THREE.Mesh(this.fireballGeo, this.fireballMat);
+                fb.position.set(x, 40, this.player.b.position.z - 150);
+                fb.userData = { vel: new THREE.Vector3((Math.random() - 0.5) * 5, -25, 0) };
+                this.scene.add(fb);
+                this.fireballs.push(fb);
+            }
+
+            activatePower(type) {
+                this.activePower = type;
+                this.powerTimer = 10;
+                const ui = document.getElementById('power-up-ui');
+                const tag = document.getElementById('p-tag');
+                ui.style.display = 'block';
+
+                if (type === 'SHIELD') { tag.innerText = "🛡️ ESCUDO ACTIVO"; tag.style.background = "#ff4444"; this.player.v.children[0].material.emissive.setHex(0xff0000); }
+                else if (type === 'JUMP') { tag.innerText = "🐇 DOBLE SALTO"; tag.style.background = "#4444ff"; this.player.v.children[0].material.emissive.setHex(0x0000ff); }
+                else if (type === 'X2') { tag.innerText = "💰 MONEDAS x2"; tag.style.background = "#ffcc00"; this.player.v.children[0].material.emissive.setHex(0xffff00); }
+                this.player.v.children[0].material.emissiveIntensity = 2;
+            }
+
+            updateDisasters(delta) {
+                // ERUPCION
+                if (this.isEruption) {
+                    if (Math.random() > 0.93) this.spawnFireball();
+                    this.fireballs = this.fireballs.filter(fb => {
+                        fb.position.x += fb.userData.vel.x * delta;
+                        fb.position.y += fb.userData.vel.y * delta;
+                        fb.rotation.x += delta * 10;
+                        fb.rotation.z += delta * 10;
+
+                        // Colisión
+                        const d = fb.position.distanceTo(this.player.v.position);
+                        if (d < 2.5) this.fail("¡TE IMPACTÓ UN METEORO VOLCÁNICO!");
+
+                        if (fb.position.y < -5) { this.scene.remove(fb); return false; }
+                        return true;
+                    });
+                }
+
+                // TERREMOTO
+                if (this.isQuake) {
+                    this.camera.position.x += (Math.random() - 0.5) * 0.8;
+                    this.camera.position.y += (Math.random() - 0.5) * 0.8;
+                }
+                // TSUNAMI
+                if (this.isTsunami) {
+                    this.tsunami.position.z -= (this.speed * 1.5) * delta;
+                    this.waterMat.uniforms.uTime.value = this.clock.elapsedTime;
+                    let tsunamiDist = Math.abs(this.tsunami.position.z - this.player.b.position.z);
+                    if (tsunamiDist < 6) {
+                        if (!this.isAntiG && this.player.b.position.y < 15) {
+                            this.fail("¡EL MAR TE ARRASTRÓ! RECUERDA SUBIR AL CIELO.");
+                        }
+                    }
+                    if (tsunamiDist < 50) document.getElementById('tsunami-screen').style.display = 'block';
+                }
+                // VIENTO BLANCO
+                if (this.isWind) this.player.b.applyForce(new CANNON.Vec3(25, 0, 0), this.player.b.position);
+
+                // LAVA
+                if (this.isLava) {
+                    const lerpSpeed = 0.05;
+                    this.floorP.forEach(f => {
+                        f.material.color.lerp(new THREE.Color(0xff3300), lerpSpeed);
+                        f.material.emissive.lerp(new THREE.Color(0xaa0000), lerpSpeed);
+                        f.material.emissiveIntensity = 0.5 + Math.sin(this.clock.elapsedTime * 3) * 0.3;
+                    });
+
+                    // Solo mata si está en el suelo (y no arriba en anti-g)
+                    if (this.player.b.position.y < 2 && !this.antiG) {
+                        if (this.activePower === 'SHIELD') {
+                            this.activePower = null; // Gasta el escudo
+                            this.player.b.position.y = 10;
+                            this.player.b.velocity.y = 10;
+                        } else {
+                            this.fail("¡EL SUELO ES LAVA! USA ANTI-GRAVEDAD O SUBE A LAS PLATAFORMAS");
+                        }
+                    }
+                } else {
+                    this.floorP.forEach(f => {
+                        f.material.color.lerp(new THREE.Color(0x333333), 0.05);
+                        f.material.emissive.lerp(new THREE.Color(0x000000), 0.05);
+                    });
+                }
+            }
+
+            setRegion(i) {
+                if (i === this.idx) return;
+                this.idx = i;
+                const r = REGIONS[i];
+                document.getElementById('r-tag').innerText = `📍 REGIÓN ${r.id}`;
+                document.getElementById('r-name').innerText = r.name;
+                document.getElementById('region-info').style.borderLeft = `8px solid ${r.color}`;
+                const col = new THREE.Color(r.fog);
+                this.scene.fog.color.lerp(col, 1);
+                this.renderer.setClearColor(col);
+                this.mask.clear();
+                this.mask.add(ObstacleFactory.createMask(r.mask));
+                if (!this.isAntiG) this.world.gravity.set(0, r.grav, 0);
+                this.triggerDisaster(r.ev, r.id);
+            }
+
+            triggerDisaster(ev, id) {
+                this.isTsunami = false; this.isQuake = false; this.isWind = false; this.isEruption = false; this.isLava = false;
+                document.getElementById('tsunami-screen').style.display = 'none';
+                document.getElementById('wind-screen').style.display = 'none';
+                document.getElementById('alerta-onemi').style.display = 'none';
+                const box = document.getElementById('alert-box');
+                const title = document.getElementById('alert-title');
+                const sub = document.getElementById('alert-sub');
+                box.style.display = 'none';
+
+                if (ev) {
+                    document.getElementById('alerta-onemi').style.display = 'block';
+                    if (ev === "TSUNAMI") {
+                        this.playAlertaSonora('TSUNAMI');
+                        this.isTsunami = true;
+                        this.tsunami.position.set(0, 15, this.player.b.position.z + 65);
+                        let waterCol = (id === "XIV") ? 0x113322 : 0x0044ff;
+                        this.waterMat.uniforms.uColor.value.setHex(waterCol);
+                        box.style.display = 'block';
+                        title.innerText = "¡ALERTA DE TSUNAMI!";
+                        sub.innerText = "SUBE AL CIELO CON ANTI-GRAVEDAD";
+                    } else if (ev === "TERREMOTO") {
+                        this.playAlertaSonora('TERREMOTO');
+                        this.isQuake = true;
+                        box.style.display = 'block';
+                        title.innerText = "¡TERREMOTO!";
+                        sub.innerText = "SUELO INESTABLE";
+                    } else if (ev === "ERUPCION") {
+                        this.playAlertaSonora('ERUPCION');
+                        this.isEruption = true;
+                        this.isLava = true;
+                        box.style.display = 'block';
+                        title.innerText = "¡ERUPCIÓN VOLCÁNICA!";
+                        sub.innerText = "¡EL SUELO ES LAVA! SUBE A LAS PLATAFORMAS";
+                        this.scene.fog.color.setHex(0x331100);
+                        this.renderer.setClearColor(0x331100);
+                    } else if (ev === "VIENTO_BLANCO") {
+                        this.isWind = true;
+                        document.getElementById('wind-screen').style.display = 'block';
+                    }
+                    setTimeout(() => box.style.display = 'none', 5000);
+                }
+            }
+
+            bindInput() {
+                window.addEventListener('keydown', e => {
+                    if (!this.active) return;
+                    if (e.code === 'Space') this.toggleAntiG();
+                    if (e.key === 'ArrowUp' || e.key === 'w') this.jump();
+                    if (e.key === 'ArrowLeft') this.player.b.position.x -= 4;
+                    if (e.key === 'ArrowRight') this.player.b.position.x += 4;
+                    if (e.key.toLowerCase() === 'n') this.player.b.position.z -= 1000;
+                });
+            }
+
+            jump() {
+                const canDouble = this.activePower === 'JUMP';
+                const onGround = Math.abs(this.player.b.velocity.y) < 0.5;
+
+                if (onGround) {
+                    this.player.b.velocity.y = 15;
+                    this.doubleJumpUsed = false;
+                } else if (canDouble && !this.doubleJumpUsed) {
+                    this.player.b.velocity.y = 15;
+                    this.doubleJumpUsed = true;
+                }
+            }
+
+            toggleAntiG() {
+                this.antiG = !this.antiG;
+                this.world.gravity.set(0, this.antiG ? -REGIONS[this.idx].grav : REGIONS[this.idx].grav, 0);
+                new TWEEN.Tween(this.camera.rotation).to({ z: this.antiG ? Math.PI : 0 }, 1000).easing(TWEEN.Easing.Quadratic.InOut).start();
+            }
+
+            loop() {
+                if (!this.active) return;
+                requestAnimationFrame(() => this.loop());
+                TWEEN.update();
+                const delta = this.clock.getDelta();
+                const time = this.clock.elapsedTime;
+
+                this.player.b.velocity.z = -this.speed;
+
+                if (this.activePower) {
+                    this.powerTimer -= delta;
+                    if (this.powerTimer <= 0) {
+                        this.activePower = null;
+                        document.getElementById('power-up-ui').style.display = 'none';
+                        this.player.v.children[0].material.emissive.setHex(0x000000);
+                        this.player.v.children[0].material.emissiveIntensity = 0.5;
+                    }
+                }
+
+                this.updateDisasters(delta);
+                this.world.step(1 / 60);
+                this.player.v.position.copy(this.player.b.position);
+                this.floorP.forEach((p, i) => {
+                    if (p.position.z > this.player.b.position.z + 100) {
+                        p.position.z -= 30 * 100;
+                        this.floorB[i].position.z = p.position.z;
+                    }
+                });
+                this.dist = Math.floor(Math.abs(this.player.b.position.z));
+                document.getElementById('r-dist').innerText = `${this.dist} M`;
+                this.setRegion(Math.min(REGIONS.length - 1, Math.floor(this.dist / 1000)));
+
+                if (!this.isQuake) {
+                    const targetY = this.player.b.position.y + (this.antiG ? -12 : 12);
+                    this.camera.position.x = this.player.b.position.x * 0.6;
+                    this.camera.position.y += (targetY - this.camera.position.y) * 0.1;
+                    this.camera.position.z = this.player.b.position.z + 25;
+                    this.camera.lookAt(0, 5, this.player.b.position.z - 50);
+                }
+                this.mask.position.z = this.player.b.position.z - 300;
+                this.mask.rotation.y += 0.005;
+
+                if (Math.random() < 0.05) this.spawn();
+                this.obs.forEach((o, i) => {
+                    if (o.b.position.z > this.player.b.position.z + 50) {
+                        this.scene.remove(o.v); this.world.removeBody(o.b); this.obs.splice(i, 1);
+                    }
+                });
+                this.composer.render();
+            }
+
+            spawn() {
+                const z = this.player.b.position.z - 300;
+                const r = REGIONS[this.idx || 0];
+
+                // Probabilidad de tipo de objeto
+                const rand = Math.random();
+                let type = r.obs;
+
+                if (this.isLava) {
+                    if (rand < 0.6) type = "platform";
+                    else if (rand < 0.8) type = "coin";
+                    else type = r.obs;
+                } else {
+                    if (rand < 0.1) type = "coin";
+                    else if (rand < 0.12) type = "powerup";
+                    else type = r.obs;
+                }
+
+                const x = (Math.floor(Math.random() * 3) - 1) * 10;
+                const { visuals, physics } = ObstacleFactory.create(type);
+                visuals.position.set(x, 0, z);
+                this.scene.add(visuals);
+
+                const b = new CANNON.Body({ mass: 0 });
+                b.addShape(physics);
+
+                // Ajustar altura inicial del cuerpo físico
+                const visualBody = visuals.children[0];
+                b.position.set(x, visualBody.position.y, z);
+
+                if (type === "coin") {
+                    b.collisionResponse = false; // El jugador lo atraviesa
+                    b.addEventListener('collide', e => {
+                        if (e.body === this.player.b && visuals.parent) {
+                            this.coins += (this.activePower === 'X2' ? 2 : 1);
+                            document.getElementById('r-coins').innerText = `💰 ${this.coins}`;
+                            this.scene.remove(visuals);
+                            this.world.removeBody(b);
+                        }
+                    });
+                } else if (type === "powerup") {
+                    b.collisionResponse = false;
+                    b.addEventListener('collide', e => {
+                        if (e.body === this.player.b && visuals.parent) {
+                            const powers = ['SHIELD', 'JUMP', 'X2'];
+                            this.activatePower(powers[Math.floor(Math.random() * powers.length)]);
+                            this.scene.remove(visuals);
+                            this.world.removeBody(b);
+                        }
+                    });
+                } else if (type === "platform") {
+                    // La plataforma es sólida, no necesita collide listener especial
+                } else {
+                    b.addEventListener('collide', e => {
+                        if (e.body === this.player.b) {
+                            if (this.activePower === 'SHIELD') {
+                                this.activePower = null;
+                                document.getElementById('power-up-ui').style.display = 'none';
+                                this.scene.remove(visuals);
+                                this.world.removeBody(b);
+                            } else {
+                                this.fail("COLISIÓN EN EL DESASTRE: " + type.toUpperCase());
+                            }
+                        }
+                    });
+                }
+
+                this.world.addBody(b);
+                this.obs.push({ v: visuals, b: b, type: type });
+            }
+            fail(msg) {
+                this.active = false;
+                document.getElementById('game-over').style.display = 'flex';
+                document.getElementById('death-reason').innerText = msg;
+            }
+        }
+        window.addEventListener('load', () => new GameEngine());
+    </script>
+</body>
+
+</html>
